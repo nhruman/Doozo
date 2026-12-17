@@ -1,0 +1,122 @@
+/* ============================================================
+   Mottainai Connect - Bid Section inside Product Details
+   File: css/bid-system.css
+   ============================================================ */
+
+.bid-section {
+  margin-top: 24px;
+  padding: 22px;
+  background: var(--green-50, #f3f8f2);
+  border: 1px solid var(--line, #d6e2d8);
+  border-radius: 16px;
+}
+
+.bid-section h2 {
+  font-size: 1.25rem;
+  color: var(--green-900, #1f4a38);
+  margin: 0 0 6px;
+}
+
+.bid-description {
+  font-size: 0.9rem;
+  color: var(--ink-soft, #5a685f);
+  margin: 0 0 12px;
+}
+
+.bid-original-price {
+  font-size: 0.95rem;
+  color: var(--ink, #212b25);
+  background: #ffffff;
+  border: 1px solid var(--line, #e1e8e0);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 0 0 16px;
+}
+
+.bid-original-price strong {
+  color: var(--green-700, #2a6e4f);
+  font-size: 1.05rem;
+}
+
+#bid-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#bid-form label {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--green-900, #1f4a38);
+  margin-top: 6px;
+}
+
+#bid-form input[type="number"],
+#bid-form input[type="text"],
+#bid-form select,
+#bid-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border: 1px solid #cdd9cf;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #212b25;
+  font-family: inherit;
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#bid-form input:focus,
+#bid-form select:focus,
+#bid-form textarea:focus {
+  outline: none;
+  border-color: var(--green-600, #327d5a);
+  box-shadow: 0 0 0 3px rgba(50, 125, 90, 0.14);
+}
+
+#bid-form textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+#bid-submit {
+  margin-top: 10px;
+  width: 100%;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  background: var(--green-700, #2a6e4f);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+#bid-submit:hover:not(:disabled) {
+  background: var(--green-900, #1f4a38);
+  transform: translateY(-1px);
+}
+
+#bid-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+#bid-result {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--green-700, #2a6e4f);
+  min-height: 1.2em;
+}
+
+@media (max-width: 600px) {
+  .bid-section {
+    padding: 16px;
+    border-radius: 12px;
+  }
+}

@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="css/filter.css">
 <link rel="stylesheet" href="css/category.css">
 <link rel="stylesheet" href="css/product-card.css">
+<link rel="stylesheet" href="css/bid-system.css">
 </head>
 <body>
     
@@ -218,6 +219,58 @@
     </div>
 </main>
 
+<!-- ===== Bid System (এখানে বসাবেন) ===== -->
+<section id="bid-system" class="bid-section" aria-labelledby="bid-heading">
+  <div class="container">
+    <div class="bid-card">
+      <div class="bid-head">
+        <div>
+          <span class="bid-tag">BID SYSTEM · 価格交渉</span>
+          <h2 id="bid-heading">希望価格を入札する（Bid System）</h2>
+          <p class="bid-sub">設定価格より低い金額でも希望を伝えられます。出品者が納得できる相手を選べます。</p>
+        </div>
+      </div>
+
+      <div class="bid-layout">
+        <form id="bid-form" class="bid-form">
+          <div class="bid-field">
+            <label for="bid-item-select">対象商品</label>
+            <select id="bid-item-select">
+              <option value="木製のリラックスソファ|0">木製のリラックスソファ（表示：無料 / 参考 ¥800）</option>
+              <option value="ミニ自転車（状態良好）|1500">ミニ自転車（状態良好）— ¥1,500</option>
+              <option value="電子レンジ（動作確認済み）|800" selected>電子レンジ（動作確認済み）— 参考 ¥800</option>
+            </select>
+          </div>
+
+          <div class="bid-row">
+            <div class="bid-field">
+              <label for="bid-user">お名前・ニックネーム</label>
+              <input type="text" id="bid-user" placeholder="例：Bさん" required>
+            </div>
+            <div class="bid-field">
+              <label for="bid-amount">希望価格（円）</label>
+              <input type="number" id="bid-amount" min="0" step="10" placeholder="例：700" required>
+            </div>
+          </div>
+
+          <div class="bid-field">
+            <label for="bid-note">出品者へのひと言（任意）</label>
+            <input type="text" id="bid-note" placeholder="例：駅まで取りに行けます">
+          </div>
+
+          <button type="submit" class="bid-submit-btn">希望価格を送信する</button>
+          <p id="bid-status" class="bid-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="bid-board">
+          <h3>現在の入札一覧</h3>
+          <ul id="bid-list" class="bid-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ==========================================================
      ボランティアセクション
      ========================================================== -->
@@ -379,6 +432,9 @@
 <!-- Main JavaScript -->
 <script src="js/index.js"></script>
 <script src="js/product-display.js"></script>
+
+<!-- Bid System -->
+<script src="js/bid-system.js"></script>
 
 <!-- Multi-language -->
 <!-- <script src="js/i18n/i18n.js"></script> -->
