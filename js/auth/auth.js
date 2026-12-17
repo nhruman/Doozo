@@ -40,9 +40,15 @@ loginForm.addEventListener("submit", async (event) => {
         message.style.color = "green";
         message.textContent = "ログインしました！";
 
-        /// Login সফল হলে নতুন Dashboard-এ যাবে
-window.location.href = "../profile/dashboard.html";
+        // Login後の移動先を確認
+const params = new URLSearchParams(window.location.search);
+const redirect = params.get("redirect");
 
+if (redirect === "/contact.html") {
+    window.location.href = "../contact.html";
+} else {
+    window.location.href = "../profile/dashboard.html";
+}
     } catch (error) {
 
         console.error("Login Error:", error.code);

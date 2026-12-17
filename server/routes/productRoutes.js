@@ -7,7 +7,10 @@ const {
     getProducts,
     getMyProducts,
     updateProduct,
-    deleteProduct
+    deleteProduct,
+    createProductBid,
+    getProductBids,
+    acceptProductBid
 } = require("../controllers/productController");
 
 const upload = require("../middleware/uploadMiddleware");
@@ -49,6 +52,29 @@ router.put(
 router.delete(
     "/:id",
     deleteProduct
+);
+
+
+/* =========================================
+   Bidding System Routes
+========================================= */
+
+// Customer submits an offer
+router.post(
+    "/:id/bids",
+    createProductBid
+);
+
+// Seller views offers
+router.get(
+    "/:id/bids",
+    getProductBids
+);
+
+// Seller accepts an offer
+router.patch(
+    "/:id/bids/:bidId/accept",
+    acceptProductBid
 );
 
 module.exports = router;

@@ -441,10 +441,11 @@ const getProducts = (req, res) => {
     const products = db
       .prepare(
         `
-            SELECT *
-            FROM products
-            ORDER BY id DESC
-        `,
+        SELECT *
+        FROM products
+        WHERE status = 'active'
+        ORDER BY id DESC
+    `,
       )
       .all();
 
@@ -856,8 +857,340 @@ const deleteProduct = async (req, res) => {
   }
 };
 
+/* ======================================================
+   11. Submit Product Bid
+====================================================== */
+
+const createProductBid = (req, res) => {
+  try {
+    const productId = Number(req.params.id);
+
+    const { buyerId, amount, message = "" } = req.body;
+
+    // Validate input
+    const bidAmount = Number(amount);
+
+    if (
+      !Number.isSafeInteger(productId) ||
+      productId <= 0 ||
+      !buyerId ||
+      !Number.isSafeInteger(bidAmount) ||
+      bidAmount < 0 ||
+      bidAmount > 1000000 ||
+      typeof message !== "string" ||
+      message.length > 500
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid offer information.",
+      });
+    }
+
+    // Find product
+    const product = db
+      .prepare(
+        `
+            SELECT id, user_id, status
+            FROM products
+            WHERE id = ?
+        `,
+      )
+      .get(productId);
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found.",
+      });
+    }
+
+    // Check product availability
+    if (product.status !== "active") {
+      return res.status(409).json({
+        success: false,
+        message: "This product is no longer available.",
+      });
+    }
+
+    // Seller cannot bid on own product
+    if (product.user_id === buyerId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot offer on your own product.",
+      });
+    }
+
+    // Check previous offer
+    const existingBid = db
+      .prepare(
+        `
+            SELECT id
+            FROM product_bids
+            WHERE product_id = ? AND buyer_id = ?
+        `,
+      )
+      .get(productId, buyerId);
+
+    if (existingBid) {
+      return res.status(409).json({
+        success: false,
+        message: "You have already submitted an offer.",
+      });
+    }
+
+    // Save offer
+    const result = db
+      .prepare(
+        `
+            INSERT INTO product_bids (
+                product_id,
+                buyer_id,
+                amount,
+                message
+            )
+            VALUES (?, ?, ?, ?)
+        `,
+      )
+      .run(productId, buyerId, bidAmount, message.trim());
+
+    return res.status(201).json({
+      success: true,
+      message: "Your offer has been submitted!",
+      bidId: Number(result.lastInsertRowid),
+    });
+  } catch (error) {
+    console.error("Create Bid Error:", error);
+
+    // Handle duplicate offer
+    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+      return res.status(409).json({
+        success: false,
+        message: "You have already submitted an offer.",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not submit your offer.",
+    });
+  }
+};
+
+/* ======================================================
+   12. Get Offers for Seller
+====================================================== */
+
+const getProductBids = (req, res) => {
+  try {
+    const productId = Number(req.params.id);
+    const sellerId = req.query.sellerId;
+
+    if (!Number.isSafeInteger(productId) || productId <= 0 || !sellerId) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid request information.",
+      });
+    }
+
+    // Verify product ownership
+    const product = db
+      .prepare(
+        `
+            SELECT id, user_id, title
+            FROM products
+            WHERE id = ? AND user_id = ?
+        `,
+      )
+      .get(productId, sellerId);
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found or permission denied.",
+      });
+    }
+
+    // Get all offers
+    const bids = db
+      .prepare(
+        `
+            SELECT
+                id,
+                product_id,
+                buyer_id,
+                amount,
+                message,
+                status,
+                created_at,
+                updated_at
+            FROM product_bids
+            WHERE product_id = ?
+            ORDER BY amount DESC, created_at ASC
+        `,
+      )
+      .all(productId);
+
+    return res.status(200).json({
+      success: true,
+      product,
+      count: bids.length,
+      bids,
+    });
+  } catch (error) {
+    console.error("Get Product Bids Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not retrieve offers.",
+    });
+  }
+};
+
+/* ======================================================
+   13. Accept Offer for Seller
+====================================================== */
+
+const acceptProductBid = (req, res) => {
+  try {
+    const productId = Number(req.params.id);
+    const bidId = Number(req.params.bidId);
+    const { sellerId } = req.body;
+
+    if (
+      !Number.isSafeInteger(productId) ||
+      productId <= 0 ||
+      !Number.isSafeInteger(bidId) ||
+      bidId <= 0 ||
+      !sellerId
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid request information.",
+      });
+    }
+
+    // Start database transaction
+    db.exec("BEGIN IMMEDIATE");
+
+    try {
+      // Verify product ownership and availability
+      const product = db
+        .prepare(
+          `
+                SELECT id, user_id, status
+                FROM products
+                WHERE id = ? AND user_id = ?
+            `,
+        )
+        .get(productId, sellerId);
+
+      if (!product) {
+        db.exec("ROLLBACK");
+
+        return res.status(404).json({
+          success: false,
+          message: "Product not found or permission denied.",
+        });
+      }
+
+      if (product.status !== "active") {
+        db.exec("ROLLBACK");
+
+        return res.status(409).json({
+          success: false,
+          message: "This product is no longer available.",
+        });
+      }
+
+      // Find selected pending offer
+      const bid = db
+        .prepare(
+          `
+                SELECT id, buyer_id, amount, status
+                FROM product_bids
+                WHERE id = ? AND product_id = ?
+            `,
+        )
+        .get(bidId, productId);
+
+      if (!bid) {
+        db.exec("ROLLBACK");
+
+        return res.status(404).json({
+          success: false,
+          message: "Offer not found.",
+        });
+      }
+
+      if (bid.status !== "pending") {
+        db.exec("ROLLBACK");
+
+        return res.status(409).json({
+          success: false,
+          message: "This offer is no longer pending.",
+        });
+      }
+
+      // Accept selected offer
+      db.prepare(
+        `
+                UPDATE product_bids
+                SET status = 'accepted',
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            `,
+      ).run(bidId);
+
+      // Close other pending offers
+      db.prepare(
+        `
+                UPDATE product_bids
+                SET status = 'closed',
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE product_id = ?
+                  AND id != ?
+                  AND status = 'pending'
+            `,
+      ).run(productId, bidId);
+
+      // Mark product as sold
+      db.prepare(
+        `
+                UPDATE products
+                SET status = 'sold',
+                    sold_to = ?,
+                    sold_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            `,
+      ).run(bid.buyer_id, productId);
+
+      db.exec("COMMIT");
+
+      return res.status(200).json({
+        success: true,
+        message: "Offer accepted and product marked as sold.",
+        productId,
+        bidId,
+        buyerId: bid.buyer_id,
+        amount: bid.amount,
+        status: "sold",
+      });
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  } catch (error) {
+    console.error("Accept Product Bid Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not accept the offer.",
+    });
+  }
+};
+
 // ======================================================
-// 11. Export All Controller Functions
+// 14. Export All Controller Functions
 // ======================================================
 
 module.exports = {
@@ -867,4 +1200,9 @@ module.exports = {
   getMyProducts,
   updateProduct,
   deleteProduct,
+
+  // Bidding System
+  createProductBid,
+  getProductBids,
+  acceptProductBid,
 };

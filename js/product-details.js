@@ -371,20 +371,19 @@ function displayProduct(product) {
 
 
     // Contact Seller
-    document.getElementById("contact-seller")
-        .addEventListener("click", () => {
+document.getElementById("contact-seller")
+    .addEventListener("click", () => {
 
-            if (!window.MottainaiStore?.getSession()) {
+        if (!window.MottainaiStore?.getSession()) {
+            // ログインしていない場合
+            window.location.href = "/auth/login.html?redirect=/contact.html";
+            return;
+        }
 
-                window.location.href = "login.html";
+        // ログイン済みの場合
+        window.location.href = "/contact.html";
 
-                return;
-
-            }
-
-            alert("メッセージ機能は準備中です。");
-
-        });
+    });
 
 }
 
